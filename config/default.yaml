@@ -1,0 +1,147 @@
+"# AudioEdge Default Configuration
+
+# Project Settings
+project:
+  name: \"AudioEdge\"
+  version: \"1.0.0\"
+  description: \"Real-time Speech Command Recognition with Knowledge Distillation\"
+  privacy_mode: true  # Enable privacy-focused features
+
+# Security & Privacy Settings
+security:
+  validate_audio_inputs: true
+  verify_model_checksums: true
+  max_audio_length: ${MAX_AUDIO_LENGTH:-1.0}  # seconds
+  allowed_sampling_rates: [8000, 16000, 22050, 44100]
+  privacy:
+    local_processing_only: true
+    no_audio_upload: true
+    anonymize_features: false
+
+# Audio Configuration
+audio:
+  sample_rate: ${SAMPLE_RATE:-16000}
+  num_channels: 1
+  bit_depth: 16
+  duration: 1.0  # seconds
+  hop_length: 160  # 10ms at 16kHz
+  win_length: 400  # 25ms at 16kHz
+  n_mels: 64
+  n_mfcc: 13
+  fmin: 50
+  fmax: 8000
+
+# Data Configuration
+data:
+  dataset: \"speech_commands\"  # speech_commands, librispeech, custom
+  root_dir: \"${AUDIO_DATA_ROOT:-./audio_data}\"
+  processed_dir: \"${PROCESSED_FEATURES_DIR:-./processed_features}\"
+  download: true
+  val_split: 0.1
+  test_split: 0.1
+  classes: [\"yes\", \"no\", \"up\", \"down\", \"left\", \"right\", \"on\", \"off\", \"stop\", \"go\"]
+
+  # Audio augmentation
+augmentation:
+  enabled: true
+  noise:
+    enabled: true
+    level: 0.1
+    noise_files: []
+  time_stretch:
+    enabled: true
+    min_rate: 0.9
+    max_rate: 1.1
+  pitch_shift:
+    enabled: true
+    min_semitones: -2
+    max_semitones: 2
+
+# Model Configuration
+models:
+  teacher:
+    name: \"wav2vec2_base\"
+    pretrained: true
+    freeze_features: true
+    num_classes: 10
+  student:
+    name: \"mobilenet_audio\"
+    pretrained: false
+    num_classes: 10
+
+# Knowledge Distillation
+distillation:
+  temperature: 2.0
+  alpha: 0.7  # Higher weight for distillation in audio
+  use_feature_distillation: true
+  use_logit_distillation: true
+
+# Training Configuration
+training:
+  device: \"auto\"  # auto, cuda, cpu
+  epochs: 30
+  batch_size: 32
+  num_workers: ${NUM_WORKERS:-2}
+  pin_memory: ${PIN_MEMORY:-true}
+  gradient_accumulation_steps: 2
+  mixed_precision: true
+
+  # Optimizer
+optimizer:
+  name: \"adamw\"
+  lr: 0.0001
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+
+  # Scheduler
+scheduler:
+  name: \"cosine\"
+  warmup_epochs: 3
+  min_lr: 0.000001
+
+# Real-time Inference
+inference:
+  real_time:
+    enabled: true
+    buffer_size: ${REAL_TIME_BUFFER_SIZE:-4096}
+    sample_rate: ${REAL_TIME_SAMPLE_RATE:-16000}
+    silence_threshold: 0.01
+    min_speech_duration: 0.1
+    max_speech_duration: 1.0
+  quantization:
+    enabled: true
+    mode: \"int8\"
+    per_channel: true
+
+# Evaluation
+evaluation:
+  metrics: [\"accuracy\", \"precision\", \"recall\", \"f1\", \"wer\"]
+  save_confusion_matrix: true
+  latency_test: true
+  memory_test: true
+
+# Logging
+logging:
+  level: \"INFO\"
+  log_dir: \"${LOG_DIR:-./logs}\"
+  log_file: \"audio_training.log\"
+  use_tensorboard: true
+  use_mlflow: false
+  mlflow_tracking_uri: \"${MLFLOW_TRACKING_URI:-http://localhost:5000}\"
+  audio_logging: false  # Don't log raw audio for privacy
+
+# Checkpointing
+checkpoint:
+  save_dir: \"${MODEL_DIR:-./saved_models}\"
+  save_best: true
+  save_last: true
+  save_frequency: 5
+  monitor: \"val_accuracy\"
+  mode: \"max\"
+
+# Export
+export:
+  formats: [\"torchscript\", \"onnx\", \"tflite\"]
+  opset_version: 13
+  quantize: true
+  target_device: \"mobile\""
